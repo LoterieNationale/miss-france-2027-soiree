@@ -240,7 +240,7 @@ nav{z-index:70!important}
 
 <script>
 (function(){
-  var IDLE_MS = 20000;         // 1re apparition apres 20s d'inactivite totale
+  var IDLE_MS = 35000;         // 1re apparition apres 35s d'inactivite totale
   var GAP_MIN = 3000, GAP_MAX = 6000; // puis elle revient toutes les quelques secondes tant que rien ne bouge
   var HIDE_RATIO = 0.24;       // le bas (jambes absentes sur la photo) reste TOUJOURS cache derriere la nav
   var IMG_RATIO = 400/600;
@@ -497,15 +497,22 @@ nav{z-index:70!important}
 
   function buildPayload(){
     var ratings = {};
+    var byCrit = {};
     if(typeof M !== 'undefined' && typeof avg === 'function'){
-      M.forEach(function(_, i){ var v = avg(i); if(v != null) ratings[i] = Math.round(v*10)/10; });
+      M.forEach(function(_, i){
+        var v = avg(i); if(v != null) ratings[i] = Math.round(v*10)/10;
+        var rc = (S.r && S.r[i]) || null;
+        if(rc){ Object.keys(rc).forEach(function(k){ byCrit[k] = byCrit[k] || {}; byCrit[k][i] = rc[k]; }); }
+      });
     }
+    var hearts = [];
+    try{ if(S.h){ M.forEach(function(_,i){ if(S.h[i]) hearts.push(i); }); } }catch(e){}
     var winner = null;
     try{
       if(S.pp && S.pp[0] !== '') winner = +S.pp[0];
       else if(S.p5 && S.p5[0] != null) winner = S.p5[0];
     }catch(e){}
-    return { id: uid, name: (S && S.name) || '', r: ratings, w: winner };
+    return { id: uid, name: (S && S.name) || '', r: ratings, rc: byCrit, h: hearts, w: winner };
   }
 
   var lastSent = '';
@@ -519,20 +526,39 @@ nav{z-index:70!important}
     }catch(e){}
   }
 
+  var CRIT_META = [["a","😊","Première impression"],["d","🎤","Discours"],["b","💃","Défilé"],["c","👗","Costume régional"]];
+
   function renderGroup(votes){
     var box = document.getElementById('grpBody');
-    if(!box) return; // on n'est pas sur l'onglet Mon Top en ce moment
+    if(!box) return; // on n'est pas sur l'onglet Classement en ce moment
     var n = votes.length;
     if(!n){ box.innerHTML = '<p class="mu">Personne n’a encore voté. Sois la première&nbsp;! 🎉</p>'; return; }
 
     var ip = function(i){ return (typeof inPlay === 'function') ? inPlay(i) : true; };
-    var sums = {}, counts = {};
-    votes.forEach(function(v){
-      var r = v.r || {};
-      Object.keys(r).forEach(function(i){ if(!ip(+i)) return; sums[i] = (sums[i]||0) + r[i]; counts[i] = (counts[i]||0) + 1; });
-    });
-    var combined = Object.keys(sums).map(function(i){ return { i:+i, avg: sums[i]/counts[i] }; })
-      .sort(function(a,b){ return b.avg - a.avg; }).slice(0,5);
+    var av = function(i){ return (typeof avatar === 'function') ? avatar(i) : ''; };
+    var nameOf = function(i){ return (typeof M !== 'undefined' && M[i]) ? M[i].n : ('Miss #'+i); };
+    var topN = (typeof PHASE !== 'undefined' && PHASE.phase === 'p1') ? 12 : 5;
+    var openSet = window.__frOpen || (window.__frOpen = {});
+
+    function rankRows(getVal){
+      var sums = {}, counts = {};
+      votes.forEach(function(v){
+        var r = getVal(v) || {};
+        Object.keys(r).forEach(function(i){ if(!ip(+i)) return; if(r[i]==null) return; sums[i] = (sums[i]||0) + r[i]; counts[i] = (counts[i]||0) + 1; });
+      });
+      return Object.keys(sums).map(function(i){ return { i:+i, avg: sums[i]/counts[i] }; })
+        .sort(function(a,b){ return b.avg - a.avg; }).slice(0, topN);
+    }
+    function rowsHtml(list){
+      return list.length ? list.map(function(c,k){
+        return '<div class="row" style="padding:4px 0"><span><b class="f">'+(k+1)+'.</b> '+av(c.i)+nameOf(c.i)+'</span><span class="av">'+c.avg.toFixed(1)+'</span></div>';
+      }).join('') : '<p class="mu">Pas encore de notes.</p>';
+    }
+    function collapsible(key, title, bodyHtml, openByDefault){
+      var isOpen = openSet.hasOwnProperty(key) ? openSet[key] : !!openByDefault;
+      return '<div class="row" style="padding:6px 0;cursor:pointer" data-cfold="'+key+'"><span><b>'+title+'</b></span><span class="mu">'+(isOpen?'▴':'▾')+'</span></div>'+
+             '<div data-cfoldbody="'+key+'" style="display:'+(isOpen?'block':'none')+';padding-left:8px;margin-bottom:4px">'+bodyHtml+'</div>';
+    }
 
     var tally = {};
     votes.forEach(function(v){ if(v.w != null && v.w !== '' && ip(+v.w)) tally[v.w] = (tally[v.w]||0) + 1; });
@@ -540,21 +566,59 @@ nav{z-index:70!important}
       .sort(function(a,b){ return b.c - a.c; }).slice(0,3);
 
     var html = '<p class="mu" style="margin-bottom:8px">' + n + ' copine' + (n>1?'s':'') + ' ' + (n>1?'ont':'a') + ' voté</p>';
-    html += '<p><b>Top combiné</b></p>';
-    var av = function(i){ return (typeof avatar === 'function') ? avatar(i) : ''; };
-    html += combined.length ? combined.map(function(c,k){
-      var m = (typeof M !== 'undefined' && M[c.i]) ? M[c.i].n : ('Miss #'+c.i);
-      return '<div class="row" style="padding:4px 0"><span><b class="f">'+(k+1)+'.</b> '+av(c.i)+m+'</span><span class="av">'+c.avg.toFixed(1)+'</span></div>';
-    }).join('') : '<p class="mu">Pas encore de notes.</p>';
+
+    // Top combiné (toutes notes mélangées)
+    var combined = rankRows(function(v){ return v.r; });
+    html += '<p><b>🏆 Top '+topN+' combiné</b></p>' + rowsHtml(combined);
 
     if(tallyList.length){
       html += '<p style="margin-top:10px"><b>Qui va gagner selon le groupe</b></p>';
       html += tallyList.map(function(t){
-        var m = (typeof M !== 'undefined' && M[t.i]) ? M[t.i].n : ('Miss #'+t.i);
-        return '<div class="row" style="padding:4px 0"><span>'+av(t.i)+m+'</span><span class="mu">'+t.c+' vote'+(t.c>1?'s':'')+'</span></div>';
+        return '<div class="row" style="padding:4px 0"><span>'+av(t.i)+nameOf(t.i)+'</span><span class="mu">'+t.c+' vote'+(t.c>1?'s':'')+'</span></div>';
       }).join('');
     }
+
+    // Top par critère (combiné)
+    html += '<p style="margin-top:10px"><b>🎯 Top par critère</b></p>';
+    html += CRIT_META.map(function(cm){
+      var key = cm[0], emoji = cm[1], label = cm[2];
+      var list = rankRows(function(v){ return (v.rc && v.rc[key]) || null; });
+      return collapsible('crit_'+key, emoji+' '+label, rowsHtml(list), false);
+    }).join('');
+
+    // Par copine : son top + ses coups de cœur
+    var byName = {};
+    votes.forEach(function(v){
+      var key = (v.id || v.name || Math.random());
+      var r = v.r || {};
+      var ranked = Object.keys(r).map(function(i){ return +i; }).filter(ip).sort(function(a,b){ return r[b]-r[a]; }).slice(0, topN);
+      var hearts = Array.isArray(v.h) ? v.h.map(function(x){ return +x; }).filter(ip) : [];
+      byName[key] = { name: (v.name && String(v.name).trim()) || 'Anonyme', ranked: ranked, hearts: hearts };
+    });
+    var friendList = Object.keys(byName).map(function(k){ return byName[k]; });
+    if(friendList.length){
+      html += '<p style="margin-top:10px"><b>👭 Classement de chaque copine</b></p><p class="mu" style="margin-bottom:4px">Touche un prénom pour voir son détail</p>';
+      html += friendList.map(function(f,idx){
+        var rankHtml = f.ranked.length ? f.ranked.map(function(i,k){
+          return '<div class="row" style="padding:2px 0"><span><b class="f">'+(k+1)+'.</b> '+av(i)+nameOf(i)+'</span></div>';
+        }).join('') : '<p class="mu">Pas encore de notes.</p>';
+        var heartsHtml = f.hearts.length ? ('<p class="mu" style="margin:6px 0 2px">❤️ Coups de cœur</p>' + f.hearts.map(function(i){ return av(i)+nameOf(i); }).join(' &nbsp; ')) : '';
+        return collapsible('friend_'+idx, esc(f.name), '<p class="mu" style="margin:2px 0">Top '+topN+'</p>'+rankHtml+heartsHtml, false);
+      }).join('');
+    }
+
     box.innerHTML = html;
+    box.querySelectorAll('[data-cfold]').forEach(function(h){
+      h.addEventListener('click', function(){
+        var key = h.getAttribute('data-cfold');
+        var b = box.querySelector('[data-cfoldbody="'+key+'"]');
+        if(!b) return;
+        var open = b.style.display !== 'none';
+        b.style.display = open ? 'none' : 'block';
+        h.querySelector('.mu').textContent = open ? '▾' : '▴';
+        openSet[key] = !open;
+      });
+    });
   }
 
   function fetchGroup(){
