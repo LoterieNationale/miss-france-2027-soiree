@@ -194,4 +194,90 @@ render()});
 document.addEventListener("input",e=>{if(e.target.id=="q"){S.q=e.target.value;document.getElementById("lst").innerHTML=lst();save()}else if(e.target.dataset.c!=null){S.c[e.target.dataset.c]=e.target.value;save()}});
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(d.ph!=null){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=d.ph=="hero"?360:150,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.ph[d.ph]=c.toDataURL("image/png");render()};im.src=r.result};r.readAsDataURL(f);return}if(d.aw)S.aw[d.aw]=t.value;else if(d.pp!=null)S.pp[+d.pp]=t.value;else if(d.po!=null)S.po[+d.po]=t.value;else if(d.dip!=null)S.dip=+t.value;else return;render()});
 render();
+/* ---- Easter egg : veille "Miss qui se cache" ---- */
+(function(){
+  const IDLE_MS = 120000; // 2 minutes d'inactivité
+  const MSG = "La seule et l'unique Miss \uD83D\uDC51";
+  const SELECTORS = '.tile, .card, .pill, button, .chip, .bc, .s, input, select';
+  let idleTimer=null, cycleTimer=null, hideTimer=null, active=false, lastTarget=null;
+  const el = document.createElement('div');
+  el.id = 'missPeek';
+  el.style.cssText = 'position:fixed;z-index:1;pointer-events:none;opacity:0;transform:scale(.85);transition:opacity .6s ease,transform .6s ease;display:flex;flex-direction:column;align-items:center;gap:5px;width:84px';
+  el.innerHTML = '<img src="miss-koala.png" style="width:72px;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))"><div style="background:#fff;color:#8C1946;font:700 10px Outfit,sans-serif;padding:4px 8px;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.25);white-space:nowrap;text-align:center">'+MSG+'</div>';
+  document.body.appendChild(el);
+
+  function restoreTarget(){
+    if(lastTarget){
+      lastTarget.style.position = lastTarget._mpPos || '';
+      lastTarget.style.zIndex = lastTarget._mpZ || '';
+      lastTarget = null;
+    }
+  }
+  function pickSpot(){
+    const w = innerWidth, h = innerHeight;
+    const els = Array.from(document.querySelectorAll(SELECTORS)).filter(n=>{
+      const r = n.getBoundingClientRect();
+      return r.width>24 && r.height>16 && r.top>40 && r.bottom<h-70 && r.left>0 && r.right<w;
+    });
+    if(!els.length) return null;
+    const t = els[Math.floor(Math.random()*els.length)];
+    const r = t.getBoundingClientRect();
+    const corners = [
+      {x:r.left-30, y:r.top-30},
+      {x:r.right-54, y:r.top-30},
+      {x:r.left-30, y:r.bottom-50},
+      {x:r.right-54, y:r.bottom-50}
+    ];
+    const c = corners[Math.floor(Math.random()*corners.length)];
+    return {t, x:Math.max(4,Math.min(w-90,c.x)), y:Math.max(4,Math.min(h-130,c.y))};
+  }
+  function peekOnce(){
+    if(!active) return;
+    restoreTarget();
+    const spot = pickSpot();
+    let x,y;
+    if(spot){
+      lastTarget = spot.t;
+      lastTarget._mpPos = lastTarget.style.position;
+      lastTarget._mpZ = lastTarget.style.zIndex;
+      lastTarget.style.position = lastTarget.style.position && lastTarget.style.position!=='static' ? lastTarget.style.position : 'relative';
+      lastTarget.style.zIndex = 2;
+      x = spot.x; y = spot.y;
+    } else {
+      x = 10 + Math.random()*(innerWidth-100);
+      y = 70 + Math.random()*(innerHeight-260);
+    }
+    el.style.left = x+'px';
+    el.style.top = y+'px';
+    el.style.transform = 'scale(1) rotate('+(Math.random()<0.5?-4:4)+'deg)';
+    el.style.opacity = '1';
+    hideTimer = setTimeout(()=>{
+      if(!active) return;
+      el.style.opacity='0';
+      el.style.transform='scale(.85)';
+      restoreTarget();
+      cycleTimer = setTimeout(peekOnce, 1500+Math.random()*1800);
+    }, 2600);
+  }
+  function startVeille(){
+    if(active) return;
+    active = true;
+    peekOnce();
+  }
+  function stopVeille(){
+    if(!active) return;
+    active = false;
+    clearTimeout(cycleTimer); clearTimeout(hideTimer);
+    el.style.opacity='0';
+    el.style.transform='scale(.85)';
+    restoreTarget();
+  }
+  function resetIdle(){
+    stopVeille();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(startVeille, IDLE_MS);
+  }
+  ['mousemove','mousedown','touchstart','keydown','scroll','click'].forEach(ev=>addEventListener(ev, resetIdle, {passive:true}));
+  resetIdle();
+})();
 </script></body></html>
