@@ -619,7 +619,8 @@ nav{z-index:70!important}
       var ranked = Object.keys(r).map(function(i){ return +i; }).filter(ip).sort(function(a,b){ return r[b]-r[a]; }).slice(0, topN);
       var hearts = Array.isArray(v.h) ? v.h.map(function(x){ return +x; }).filter(ip) : [];
       var aw = (v.aw && typeof v.aw === 'object') ? v.aw : {};
-      byName[key] = { name: (v.name && String(v.name).trim()) || 'Anonyme', ranked: ranked, hearts: hearts, aw: aw, q: v.q || null, bg: v.bg || 0, md: v.md || 0 };
+      var rc = (v.rc && typeof v.rc === 'object') ? v.rc : {};
+      byName[key] = { name: (v.name && String(v.name).trim()) || 'Anonyme', ranked: ranked, hearts: hearts, aw: aw, rc: rc, q: v.q || null, bg: v.bg || 0, md: v.md || 0 };
     });
     var friendList = Object.keys(byName).map(function(k){ return byName[k]; });
     if(friendList.length){
@@ -639,7 +640,24 @@ nav{z-index:70!important}
         if(f.bg) miniBits.push('🎯 '+f.bg+' ligne'+(f.bg>1?'s':''));
         if(f.md) miniBits.push('🕵️ '+f.md+' mission'+(f.md>1?'s':''));
         var miniHtml = miniBits.length ? ('<p class="mu" style="margin:6px 0 2px">🎉 Mini-jeux</p><p style="margin:2px 0">'+miniBits.join(' &nbsp;·&nbsp; ')+'</p>') : '';
-        return collapsible('friend_'+idx, esc(f.name), '<p class="mu" style="margin:2px 0">Top '+topN+'</p>'+rankHtml+heartsHtml+awardsHtml+miniHtml, false);
+        // Détail par critère : lignes compactes (pas d'accordéon imbriqué) — son top 3 par catégorie, en un coup d'œil
+        var critLines = CRIT_META.map(function(cm){
+          var key = cm[0], emoji = cm[1], label = cm[2];
+          var rcMap = f.rc[key] || {};
+          var list3 = Object.keys(rcMap).map(function(i){ return +i; }).filter(ip).filter(function(i){ return rcMap[i] != null; })
+            .sort(function(a,b){ return (rcMap[b]||0) - (rcMap[a]||0); }).slice(0,3);
+          if(!list3.length) return null;
+          var items = list3.map(function(i,k){
+            return '<span style="white-space:nowrap">'+(k+1)+'. '+av(i)+nameOf(i)+'</span>';
+          }).join('');
+          return '<div style="margin-top:4px"><div class="mu" style="font-size:11.5px;font-weight:700">'+emoji+' '+label+'</div>'+
+                 '<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;margin-top:2px">'+items+'</div></div>';
+        }).filter(Boolean);
+        var critSectionHtml = critLines.length ? ('<p class="mu" style="margin:8px 0 0">🎯 Son top par critère</p>' + critLines.join('')) : '';
+        // Aperçu visible meme repliee : son choix n°1, pour comparer sans avoir a ouvrir chaque copine
+        var topPickName = f.ranked.length ? nameOf(f.ranked[0]) : null;
+        var headerTitle = esc(f.name) + (topPickName ? (' <span style="color:var(--mu);font-weight:400;font-size:12px">→ '+esc(topPickName)+'</span>') : '');
+        return collapsible('friend_'+idx, headerTitle, '<p class="mu" style="margin:2px 0">Top '+topN+'</p>'+rankHtml+critSectionHtml+heartsHtml+awardsHtml+miniHtml, false);
       }).join('');
     }
 
