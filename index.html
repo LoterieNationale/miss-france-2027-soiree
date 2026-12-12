@@ -105,10 +105,10 @@ const EX=[["Un bon livre puis un documentaire","M"],["Mon sérieux et ma persév
 const QR2={S:["Iris Mittenaere","Miss France 2016 · Nord-Pas-de-Calais","Miss France puis Miss Univers la même année : comme elle, tu as de l’ambition et toujours un plan."],P:["Diane Leyre","Miss France 2022 · Île-de-France","Élégance et éclat : tu captes la lumière dès que tu entres dans la pièce."],C:["Camille Cerf","Miss France 2015 · Nord-Pas-de-Calais","Naturelle, spontanée et pétillante : tu mets tout le monde à l’aise."],M:["Marine Lorphelin","Miss France 2013 · Bourgogne","Sérieuse et brillante : tu mènes tes projets avec rigueur, sans jamais perdre le sourire."],E:["Indira Ampiot","Miss France 2023 · Guadeloupe","Tu sais trouver les mots et défendre tes convictions avec cœur."]};
 const AW=[["glis","🩰 Prix Glissade Royale"],["cost","👗 Prix Meilleur Costume Régional"],["stres","😰 Prix Discours le plus stressé"],["sour","😁 Prix Sourire figé 10 secondes"]];
 const DIP=["Diplôme du Meilleur Flair","Miss Bingo France 2027","Diplôme du Pronostic Foireux","Reine de l’Ambiance"];
-const SUBS=[["duel","🤝 Duel"],["pronos","🔮 Pronos"],["bingo","🎯 Bingo"],["miss","🕵️ Missions"],["roue","🎡 Roue"],["cl","🏆 Classement"]];
-let S={ph:{},name:"",r:{},h:{},c:{},aw:{},crit:"a",view:"grid",flt:12,tab:"acc",sub:"pronos",step:12,p12:[],o12:[],p5:[],o5:[],pp:["","","","",""],po:["","","","",""],bg:[],qi:0,qa:[],qr:"",mi:-1,md:[],pl:[],dip:-1,q:"",ed:false};
+const SUBS=[["duel","🤝 Duel"],["bingo","🎯 Bingo"],["miss","🕵️ Missions"],["roue","🎡 Roue"],["cl","🏆 Classement"]];
+let S={ph:{},name:"",r:{},h:{},c:{},aw:{},crit:"a",view:"grid",flt:12,tab:"acc",sub:"bingo",step:12,p12:[],o12:[],p5:[],o5:[],pp:["","","","",""],po:["","","","",""],bg:[],qi:0,qa:[],qr:"",mi:-1,md:[],pl:[],dip:-1,q:"",ed:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("mf27")||"{}"))}catch(e){}
-let CMP=null,CODE="",ROT=0,GG="";if(["duel","miss","roue"].includes(S.sub))S.sub="pronos";S.pl=[];
+let CMP=null,CODE="",ROT=0,GG="";if(["duel","miss","roue","pronos"].includes(S.sub))S.sub="bingo";S.pl=[];
 const save=()=>{try{localStorage.setItem("mf27",JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const initials=n=>{const p=String(n).trim().split(/\s+/);return p.length>1?(p[0][0]+p[p.length-1][0]).toUpperCase():p[0].slice(0,2).toUpperCase()};
@@ -118,6 +118,8 @@ const avg=i=>{const v=Object.values(S.r[i]||{});return v.length?v.reduce((a,b)=>
 const fx=n=>n==null?"–":n.toFixed(1);
 var PHASE={phase:"p1",ids:[]};
 function inPlay(i){return PHASE.phase==="p1"||PHASE.ids.indexOf(i)!==-1}
+var PODIUM_TITLES=["Miss France 2027","1ère Dauphine","2ème Dauphine","3ème Dauphine","4ème Dauphine"];
+function rankTag(k){return PHASE.phase==="p3"?(PODIUM_TITLES[k]||((k+1)+".")):`${k+1}.`}
 const rated=()=>M.filter((_,i)=>inPlay(i)&&avg(i)!=null).length;
 const ranking=()=>M.map((_,i)=>i).filter(i=>inPlay(i)&&avg(i)!=null).sort((a,b)=>avg(b)-avg(a)||(S.h[b]?1:0)-(S.h[a]?1:0));
 const inter=(a,b)=>a.filter(x=>b.includes(x)).length;
@@ -137,12 +139,12 @@ function vAcc(){const left=days();return`<div class="hero"><label class="hp"><im
 <div class="bento"><button class="tile t1" data-a="tab" data-t="miss">👙 Noter les Miss<small>${rated()} / ${PHASE.phase==="p1"?31:PHASE.ids.length} notées</small></button>
 <button class="tile t2" data-a="tab" data-t="top">🏅 Classement<small>Top 12 · Top 5 · Podium · vs copines</small></button>
 <button class="tile t3" data-a="tab" data-t="quiz">💫 Quelle Miss es-tu ?<small>1 min</small></button>
-<button class="tile t4" data-a="tab" data-t="vip">🎉 Mini-jeux<small>Pronos, bingo, missions, roue… 100% gratuit</small></button></div>`}
+<button class="tile t4" data-a="tab" data-t="vip">🎉 Mini-jeux<small>Bingo, missions, roue… 100% gratuit</small></button></div>`}
 function vMiss(){return`<div class="row" style="margin-bottom:8px"><h2>Les ${PHASE.phase==="p1"?31:PHASE.ids.length} candidates</h2><div><button class="pill ${S.view=="list"?"on":""}" data-a="view" data-v="list">☰ Défilé</button><button class="pill ${S.view=="grid"?"on":""}" data-a="view" data-v="grid">▦ Fiches</button></div></div>
 <input id="q" placeholder="🔍 Région ou prénom" value="${esc(S.q)}" style="margin-bottom:8px"><div class="chips" style="margin-top:8px">${CR2.map(c=>`<button class="pill pv ${S.crit==c[0]?"on":""}" data-a="crit" data-v="${c[0]}">${c[1]}</button>`).join("")}</div><div id="lst">${lst()}</div>`}
 function vTop(){const rk=ranking(),L=(S.flt==5&&S.o12.length==12?rk.filter(i=>S.o12.includes(i)):rk).slice(0,S.flt),hs=M.map((_,i)=>i).filter(i=>S.h[i]);
 return`<h2>Classement</h2><div class="card" id="phaseCard">Chargement…</div><div style="margin:8px 0"><button class="pill pv ${S.flt==12?"on":""}" data-a="flt" data-v="12">TOP 12</button><button class="pill pv ${S.flt==5?"on":""}" data-a="flt" data-v="5">TOP 5</button></div>
-<div class="card">${L.length?L.map((i,k)=>`<div class="row" style="padding:6px 0"><span><b class="f">${k+1}.</b> ${avatar(i)}${M[i].n} <span class="mu">${M[i].r}</span></span><span class="av">${fx(avg(i))}</span></div>`).join(""):"<p class=mu>Note des Miss pour voir ton classement.</p>"}</div>
+<div class="card">${L.length?L.map((i,k)=>`<div class="row" style="padding:6px 0"><span><b class="f">${rankTag(k)}</b> ${avatar(i)}${M[i].n} <span class="mu">${M[i].r}</span></span><span class="av">${fx(avg(i))}</span></div>`).join(""):"<p class=mu>Note des Miss pour voir ton classement.</p>"}</div>
 <div class="card" id="grpCard"><h3>🔴 Classement du groupe <span class="mu" style="font-weight:400;font-size:12px">en direct</span></h3><div id="grpBody">Chargement…</div></div>
 <div class="card"><h3>❤️ Mes coups de cœur</h3><p>${hs.length?hs.map(i=>`${avatar(i)}${M[i].n}`).join(" &nbsp; "):"<span class=mu>Aucun pour l’instant</span>"}</p></div>
 <div class="card"><h3>🏆 Mes Awards</h3>${AW.map(a=>`<p style="margin:10px 0 4px"><b>${a[1]}</b></p><select data-aw="${a[0]}">${names(S.aw[a[0]])}</select>`).join("")}</div>`}
@@ -171,7 +173,7 @@ function vDuel(){let c="";if(CMP){const o=CMP,com=Object.keys(o.r).filter(k=>S.r
 const fav=com.filter(k=>avg(k)>=4&&o.r[k]>=4).map(k=>M[k].n);const dis=d.sort((a,b)=>b.x-a.x).filter(x=>x.x>=2).slice(0,3);
 c=`<div class="card"><h2>${esc(S.name||"Toi")} 💞 ${esc(o.n||"Copine")}</h2><div class="cd" style="color:var(--pk)">${pc==null?"–":pc+"%"}<small>de compatibilité de goûts (${com.length} Miss en commun)</small></div><p><b>Favorites communes :</b> ${fav.join(", ")||"aucune… encore !"}</p><p><b>Gros désaccords :</b></p>${dis.map(x=>`<p>${M[x.k].n} : tu lui as mis ${x.a.toFixed(0)}/5, elle ${x.b.toFixed(0)}/5 !</p>`).join("")||"<p class=mu>Vous êtes raccord 😍</p>"}<p><b>Duel de pronos :</b> toi ${S.pp[0]!==""?M[S.pp[0]].n:"?"} vs elle ${o.w!=null&&M[o.w]?M[o.w].n:"?"}${(S.pp[0]!==""&&+S.pp[0]===o.w)?" — mêmes goûts 👯":""}</p><p class="mu">Quiz : ${QR[S.qr]?QR[S.qr][1]:"–"} vs ${QR[o.q]?QR[o.q][1]:"–"} · Bingo : ${lines()} vs ${o.b} ligne(s)</p></div>`}
 return`<div class="card"><h3>📤 Partager mes choix</h3><button class="btn" data-a="share">Générer & copier mon code</button><textarea id="code" rows="3" readonly style="margin-top:8px">${CODE}</textarea><p class="mu">Envoie ce code à une copine sur WhatsApp.</p></div><div class="card"><h3>🤝 Comparer avec une copine</h3><textarea id="oc" rows="3" placeholder="Colle ici le code de ta copine"></textarea><button class="btn" style="margin-top:8px" data-a="cmp">Comparer</button></div>${c}`}
-function vVip(){const f={pronos:vPronos,bingo:vBingo,miss:vMiss2,roue:vRoue,cl:vCl}[S.sub]||vPronos;return`<h2 style="margin-bottom:8px">Mini-jeux 🎉</h2><div>${SUBS.filter(s=>!["duel","miss","roue"].includes(s[0])).map(s=>`<button class="pill pv ${S.sub==s[0]?"on":""}" data-a="sub" data-v="${s[0]}">${s[1]}</button>`).join("")}</div>${f()}`}
+function vVip(){const f={bingo:vBingo,miss:vMiss2,roue:vRoue,cl:vCl}[S.sub]||vBingo;return`<h2 style="margin-bottom:8px">Mini-jeux 🎉</h2><div>${SUBS.filter(s=>!["duel","miss","roue"].includes(s[0])).map(s=>`<button class="pill pv ${S.sub==s[0]?"on":""}" data-a="sub" data-v="${s[0]}">${s[1]}</button>`).join("")}</div>${f()}`}
 const TABS=[["acc","🏠","Accueil",vAcc],["miss","👑","Miss",vMiss],["top","⭐","Classement",vTop],["quiz","💫","Quiz",vQuiz],["vip","🎉","Mini-jeux",vVip]];
 function render(keep){S.p5=S.p5.filter(i=>S.o12.includes(i));S.o5=S.o5.filter(i=>S.o12.includes(i));const t=TABS.find(x=>x[0]==S.tab);
 document.getElementById("app").innerHTML=`<div class="top"><b>Miss France 2027</b><button class="pill" data-a="edit">✏️ ${esc(S.name||"Prénom")}</button></div>`+t[3]()+(S.ed||!S.name?`<div class="modal"><div class="card" style="width:100%;max-width:340px"><h2>Ton prénom 💖</h2><input id="nm" placeholder="Prénom" value="${esc(S.name)}" style="margin:10px 0"><button class="btn" data-a="name">C’est parti !</button></div></div>`:"");
@@ -507,12 +509,18 @@ nav{z-index:70!important}
     }
     var hearts = [];
     try{ if(S.h){ M.forEach(function(_,i){ if(S.h[i]) hearts.push(i); }); } }catch(e){}
+    var awards = {};
+    try{ if(S.aw){ Object.keys(S.aw).forEach(function(k){ if(S.aw[k] !== '' && S.aw[k] != null) awards[k] = +S.aw[k]; }); } }catch(e){}
     var winner = null;
     try{
-      if(S.pp && S.pp[0] !== '') winner = +S.pp[0];
-      else if(S.p5 && S.p5[0] != null) winner = S.p5[0];
+      var rk = (typeof ranking === 'function') ? ranking() : [];
+      if(rk.length) winner = rk[0];
     }catch(e){}
-    return { id: uid, name: (S && S.name) || '', r: ratings, rc: byCrit, h: hearts, w: winner };
+    var quiz = (S && S.qr) || null;
+    var bingoLines = 0, missionsDone = 0;
+    try{ bingoLines = (typeof lines === 'function') ? lines() : 0; }catch(e){}
+    try{ missionsDone = (S && S.md) ? S.md.length : 0; }catch(e){}
+    return { id: uid, name: (S && S.name) || '', r: ratings, rc: byCrit, h: hearts, aw: awards, w: winner, q: quiz, bg: bingoLines, md: missionsDone };
   }
 
   var lastSent = '';
@@ -549,9 +557,10 @@ nav{z-index:70!important}
       return Object.keys(sums).map(function(i){ return { i:+i, avg: sums[i]/counts[i] }; })
         .sort(function(a,b){ return b.avg - a.avg; }).slice(0, topN);
     }
-    function rowsHtml(list){
+    var tag = function(k){ return (typeof rankTag === 'function') ? rankTag(k) : ((k+1)+'.'); };
+    function rowsHtml(list, usePodium){
       return list.length ? list.map(function(c,k){
-        return '<div class="row" style="padding:4px 0"><span><b class="f">'+(k+1)+'.</b> '+av(c.i)+nameOf(c.i)+'</span><span class="av">'+c.avg.toFixed(1)+'</span></div>';
+        return '<div class="row" style="padding:4px 0"><span><b class="f">'+(usePodium?tag(k):(k+1)+'.')+'</b> '+av(c.i)+nameOf(c.i)+'</span><span class="av">'+c.avg.toFixed(1)+'</span></div>';
       }).join('') : '<p class="mu">Pas encore de notes.</p>';
     }
     function collapsible(key, title, bodyHtml, openByDefault){
@@ -567,9 +576,10 @@ nav{z-index:70!important}
 
     var html = '<p class="mu" style="margin-bottom:8px">' + n + ' copine' + (n>1?'s':'') + ' ' + (n>1?'ont':'a') + ' voté</p>';
 
-    // Top combiné (toutes notes mélangées)
+    // Top combiné (toutes notes mélangées) — devient le pronostic PODIUM en Phase 3
     var combined = rankRows(function(v){ return v.r; });
-    html += '<p><b>🏆 Top '+topN+' combiné</b></p>' + rowsHtml(combined);
+    var combinedTitle = (typeof PHASE !== 'undefined' && PHASE.phase === 'p3') ? '👑 PODIUM combiné du groupe' : ('🏆 Top '+topN+' combiné');
+    html += '<p><b>'+combinedTitle+'</b></p>' + rowsHtml(combined, true);
 
     if(tallyList.length){
       html += '<p style="margin-top:10px"><b>Qui va gagner selon le groupe</b></p>';
@@ -586,24 +596,50 @@ nav{z-index:70!important}
       return collapsible('crit_'+key, emoji+' '+label, rowsHtml(list), false);
     }).join('');
 
-    // Par copine : son top + ses coups de cœur
+    // Awards combinés (qui le groupe a le plus choisi pour chaque prix)
+    if(typeof AW !== 'undefined'){
+      var awardsCombinedHtml = AW.map(function(a){
+        var key = a[0], label = a[1];
+        var t = {};
+        votes.forEach(function(v){ var pick = v.aw && v.aw[key]; if(pick != null && ip(+pick)) t[pick] = (t[pick]||0)+1; });
+        var list = Object.keys(t).map(function(i){ return {i:+i, c:t[i]}; }).sort(function(x,y){ return y.c-x.c; }).slice(0,3);
+        var rows = list.length ? list.map(function(x){
+          return '<div class="row" style="padding:2px 0"><span>'+av(x.i)+nameOf(x.i)+'</span><span class="mu">'+x.c+' vote'+(x.c>1?'s':'')+'</span></div>';
+        }).join('') : '<p class="mu">Pas encore de choix.</p>';
+        return '<p class="mu" style="margin:6px 0 2px">'+label+'</p>'+rows;
+      }).join('');
+      html += collapsible('awardsGroup', '🏆 Awards du groupe', awardsCombinedHtml, false);
+    }
+
+    // Par copine : son top + ses coups de cœur + ses awards
     var byName = {};
     votes.forEach(function(v){
       var key = (v.id || v.name || Math.random());
       var r = v.r || {};
       var ranked = Object.keys(r).map(function(i){ return +i; }).filter(ip).sort(function(a,b){ return r[b]-r[a]; }).slice(0, topN);
       var hearts = Array.isArray(v.h) ? v.h.map(function(x){ return +x; }).filter(ip) : [];
-      byName[key] = { name: (v.name && String(v.name).trim()) || 'Anonyme', ranked: ranked, hearts: hearts };
+      var aw = (v.aw && typeof v.aw === 'object') ? v.aw : {};
+      byName[key] = { name: (v.name && String(v.name).trim()) || 'Anonyme', ranked: ranked, hearts: hearts, aw: aw, q: v.q || null, bg: v.bg || 0, md: v.md || 0 };
     });
     var friendList = Object.keys(byName).map(function(k){ return byName[k]; });
     if(friendList.length){
       html += '<p style="margin-top:10px"><b>👭 Classement de chaque copine</b></p><p class="mu" style="margin-bottom:4px">Touche un prénom pour voir son détail</p>';
       html += friendList.map(function(f,idx){
         var rankHtml = f.ranked.length ? f.ranked.map(function(i,k){
-          return '<div class="row" style="padding:2px 0"><span><b class="f">'+(k+1)+'.</b> '+av(i)+nameOf(i)+'</span></div>';
+          return '<div class="row" style="padding:2px 0"><span><b class="f">'+tag(k)+'</b> '+av(i)+nameOf(i)+'</span></div>';
         }).join('') : '<p class="mu">Pas encore de notes.</p>';
         var heartsHtml = f.hearts.length ? ('<p class="mu" style="margin:6px 0 2px">❤️ Coups de cœur</p>' + f.hearts.map(function(i){ return av(i)+nameOf(i); }).join(' &nbsp; ')) : '';
-        return collapsible('friend_'+idx, esc(f.name), '<p class="mu" style="margin:2px 0">Top '+topN+'</p>'+rankHtml+heartsHtml, false);
+        var awEntries = (typeof AW !== 'undefined' ? AW : []).filter(function(a){ return f.aw[a[0]] != null && ip(+f.aw[a[0]]); });
+        var awardsHtml = awEntries.length ? ('<p class="mu" style="margin:6px 0 2px">🏆 Awards</p>' + awEntries.map(function(a){
+          return '<div class="row" style="padding:2px 0"><span class="mu">'+a[1]+'</span><span>'+av(+f.aw[a[0]])+nameOf(+f.aw[a[0]])+'</span></div>';
+        }).join('')) : '';
+        var quizName = (f.q && typeof QR2 !== 'undefined' && QR2[f.q]) ? QR2[f.q][0] : null;
+        var miniBits = [];
+        if(quizName) miniBits.push('💫 '+esc(quizName));
+        if(f.bg) miniBits.push('🎯 '+f.bg+' ligne'+(f.bg>1?'s':''));
+        if(f.md) miniBits.push('🕵️ '+f.md+' mission'+(f.md>1?'s':''));
+        var miniHtml = miniBits.length ? ('<p class="mu" style="margin:6px 0 2px">🎉 Mini-jeux</p><p style="margin:2px 0">'+miniBits.join(' &nbsp;·&nbsp; ')+'</p>') : '';
+        return collapsible('friend_'+idx, esc(f.name), '<p class="mu" style="margin:2px 0">Top '+topN+'</p>'+rankHtml+heartsHtml+awardsHtml+miniHtml, false);
       }).join('');
     }
 
@@ -645,7 +681,7 @@ nav{z-index:70!important}
   function phaseLabel(p){
     if(p==='p1') return 'Phase 1 · Notation libre (31 candidates)';
     if(p==='p2') return 'Phase 2 · Top 12 officiel';
-    if(p==='p3') return 'Phase 3 · Top 5 officiel (finale)';
+    if(p==='p3') return '👑 PODIUM · Élection finale';
     return p;
   }
 
@@ -654,9 +690,10 @@ nav{z-index:70!important}
     if(!box) return;
     var names = PHASE.ids.map(function(i){ return (typeof M!=='undefined' && M[i]) ? M[i].n : ('#'+i); });
     var nextCount = PHASE.phase==='p1' ? 12 : (PHASE.phase==='p2' ? 5 : 0);
-    var nextLabel = PHASE.phase==='p1' ? 'Passer en Phase 2 (Top 12 officiel) →' : (PHASE.phase==='p2' ? 'Passer en Phase 3 (Top 5 officiel) →' : '');
+    var nextLabel = PHASE.phase==='p1' ? 'Passer en Phase 2 (Top 12 officiel) →' : (PHASE.phase==='p2' ? 'Passer au PODIUM →' : '');
     var html = '<h3>🎬 '+phaseLabel(PHASE.phase)+'</h3>';
-    if(names.length){ html += '<p class="mu" style="margin:6px 0">'+names.join(' · ')+'</p>'; }
+    if(PHASE.phase==='p3'){ html += '<p class="mu" style="margin:6px 0">Les 5 finalistes : '+names.join(' · ')+'</p><p class="mu" style="margin:4px 0">Ton classement ci-dessous = ton pronostic du podium 👇</p>'; }
+    else if(names.length){ html += '<p class="mu" style="margin:6px 0">'+names.join(' · ')+'</p>'; }
     if(nextCount>0){ html += '<button class="btn" id="phaseNextBtn" style="margin-top:8px;width:100%">'+nextLabel+'</button>'; }
     else { html += '<p class="mu">C’est la finale !👑</p>'; }
     if(PHASE.phase!=='p1'){ html += '<p style="margin-top:8px"><a id="phaseResetBtn" class="mu" style="text-decoration:underline;cursor:pointer">↺ Revenir en Phase 1</a></p>'; }
@@ -704,7 +741,7 @@ nav{z-index:70!important}
     targetCount = count;
     targetPhase = count===12 ? 'p2' : 'p3';
     var fromIds = PHASE.phase==='p1' ? M.map(function(_,i){ return i; }) : PHASE.ids.slice();
-    modalEl.querySelector('#phaseModalTitle').textContent = count===12 ? 'Sélectionne le Top 12 officiel' : 'Sélectionne le Top 5 officiel';
+    modalEl.querySelector('#phaseModalTitle').textContent = count===12 ? 'Sélectionne le Top 12 officiel' : 'Sélectionne les 5 finalistes (PODIUM)';
     updateModalCount(0);
     bodyEl.innerHTML = fromIds.map(function(i){
       var nm = (typeof M!=='undefined' && M[i]) ? M[i].n : ('#'+i);
