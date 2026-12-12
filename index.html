@@ -31,6 +31,8 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:14px;border:1.5
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mc .rg{color:var(--pk);font:700 11px Inter;text-transform:uppercase}.mc h3{font-size:16px}.mc .mu,.mu{color:var(--mu);font-size:12px}
 .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.mAv{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:22px;border-radius:50%;color:#fff;font:700 10px Outfit,sans-serif;margin-right:6px;flex:none;vertical-align:middle}
+.mc h3 .mAv{width:26px;height:26px;min-width:26px;font-size:11px}
 .st{display:flex;gap:3px;margin:8px 0}.s{flex:1;border:0;border-radius:10px;padding:6px 0;background:rgba(123,44,191,.10);color:var(--mu);font-weight:700;cursor:pointer}.s.on{background:var(--pk);color:#fff}
 .hb{border:0;background:none;font-size:22px;cursor:pointer;filter:grayscale(1);opacity:.5}.hb.on{filter:none;opacity:1}
 .av{background:var(--go);color:#3b2a00;border-radius:99px;padding:2px 9px;font:800 12px Outfit}
@@ -109,10 +111,15 @@ try{Object.assign(S,JSON.parse(localStorage.getItem("mf27")||"{}"))}catch(e){}
 let CMP=null,CODE="",ROT=0,GG="";if(["duel","miss","roue"].includes(S.sub))S.sub="pronos";S.pl=[];
 const save=()=>{try{localStorage.setItem("mf27",JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials=n=>{const p=String(n).trim().split(/\s+/);return p.length>1?(p[0][0]+p[p.length-1][0]).toUpperCase():p[0].slice(0,2).toUpperCase()};
+const avatarColor=i=>`hsl(${Math.round((i*137.508)%360)},65%,50%)`;
+const avatar=i=>M[i]?`<span class="mAv" style="background:${avatarColor(i)}">${initials(M[i].n)}</span>`:"";
 const avg=i=>{const v=Object.values(S.r[i]||{});return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 const fx=n=>n==null?"–":n.toFixed(1);
-const rated=()=>M.filter((_,i)=>avg(i)!=null).length;
-const ranking=()=>M.map((_,i)=>i).filter(i=>avg(i)!=null).sort((a,b)=>avg(b)-avg(a)||(S.h[b]?1:0)-(S.h[a]?1:0));
+var PHASE={phase:"p1",ids:[]};
+function inPlay(i){return PHASE.phase==="p1"||PHASE.ids.indexOf(i)!==-1}
+const rated=()=>M.filter((_,i)=>inPlay(i)&&avg(i)!=null).length;
+const ranking=()=>M.map((_,i)=>i).filter(i=>inPlay(i)&&avg(i)!=null).sort((a,b)=>avg(b)-avg(a)||(S.h[b]?1:0)-(S.h[a]?1:0));
 const inter=(a,b)=>a.filter(x=>b.includes(x)).length;
 const podPts=()=>S.pp.filter((x,k)=>x!==""&&S.po[k]!==""&&x===S.po[k]).length;
 const lines=()=>{const L=[];for(let k=0;k<5;k++){L.push([0,1,2,3,4].map(c=>k*5+c),[0,1,2,3,4].map(r=>r*5+k))}L.push([0,6,12,18,24],[4,8,12,16,20]);return L.filter(l=>l.every(i=>S.bg.includes(i))).length};
@@ -124,19 +131,20 @@ function confetti(){const e=["🎉","👑","✨","💖","🌸","🥂"];for(let i
 function stars(i){const cur=(S.r[i]||{})[S.crit]||0;return`<div class="st">${[1,2,3,4,5].map(n=>`<button class="s ${cur>=n?"on":""}" data-a="rate" data-i="${i}" data-v="${n}">${n}</button>`).join("")}</div>`}
 const SH={a:"Impr.",d:"Disc.",b:"Défilé",c:"Cost."};const recap=i=>{const r=S.r[i]||{};if(!Object.keys(r).length)return"";return`<div class="mu" style="margin-bottom:6px">${Object.keys(SH).map(k=>SH[k]+" "+(r[k]||"–")).join(" · ")} <a data-a="clr" data-i="${i}" style="color:var(--vi);text-decoration:underline;cursor:pointer">effacer</a></div>`};
 function mcard(i){const m=M[i],g=S.view=="grid";
-return`<div class="card mc" style="${g?"":"margin-bottom:8px"}">${(()=>{const N=`<div class="rg">${m.r}</div><h3>${m.n}</h3>`,H=`<div style="text-align:right;white-space:nowrap"><span class="av">${fx(avg(i))}</span><button class="hb ${S.h[i]?"on":""}" data-a="heart" data-i="${i}">❤️</button></div>`;return`<div class="row"><div style="flex:1;min-width:0">${N}</div>${H}</div>`})()}${g?`<div class="mu">${m.a} ans · ${m.t} m · ${m.v}</div>`:""}${stars(i)}${recap(i)}${g?`<input data-c="${i}" placeholder="Petit commentaire…" value="${esc(S.c[i]||"")}">`:""}</div>`}
-function lst(){const q=S.q.toLowerCase();const ids=M.map((_,i)=>i).filter(i=>(M[i].r+M[i].n).toLowerCase().includes(q));return`<div class="${S.view=="grid"?"grid":""}">${ids.map(mcard).join("")||"<p class=mu>Aucune candidate.</p>"}</div>`}
+return`<div class="card mc" style="${g?"":"margin-bottom:8px"}">${(()=>{const N=`<div class="rg">${m.r}</div><h3>${avatar(i)}${m.n}</h3>`,H=`<div style="text-align:right;white-space:nowrap"><span class="av">${fx(avg(i))}</span><button class="hb ${S.h[i]?"on":""}" data-a="heart" data-i="${i}">❤️</button></div>`;return`<div class="row"><div style="flex:1;min-width:0">${N}</div>${H}</div>`})()}${g?`<div class="mu">${m.a} ans · ${m.t} m · ${m.v}</div>`:""}${stars(i)}${recap(i)}${g?`<input data-c="${i}" placeholder="Petit commentaire…" value="${esc(S.c[i]||"")}">`:""}</div>`}
+function lst(){const q=S.q.toLowerCase();const ids=M.map((_,i)=>i).filter(i=>(M[i].r+M[i].n).toLowerCase().includes(q)).filter(inPlay);return`<div class="${S.view=="grid"?"grid":""}">${ids.map(mcard).join("")||"<p class=mu>Aucune candidate.</p>"}</div>`}
 function vAcc(){const left=days();return`<div class="hero"><label class="hp"><img class="pi" src="${HERO}"></label><div class="tx"><div class="mu" style="color:#fff;opacity:.85">Samedi 12 décembre 2026 · 21h10 · TF1</div><h1>Bienvenue ${esc(S.name||"")} 👑</h1><p>Qui succédera à Hinaupoko Devèze (Miss Tahiti) ?</p><div class="cd" id="cd"></div></div></div>
-<div class="bento"><button class="tile t1" data-a="tab" data-t="miss">👙 Noter les Miss<small>${rated()} / 31 notées</small></button>
-<button class="tile t2" data-a="tab" data-t="top">🏅 Mon classement & Pronos<small>Top 12 · Top 5 · Podium</small></button>
+<div class="bento"><button class="tile t1" data-a="tab" data-t="miss">👙 Noter les Miss<small>${rated()} / ${PHASE.phase==="p1"?31:PHASE.ids.length} notées</small></button>
+<button class="tile t2" data-a="tab" data-t="top">🏅 Classement<small>Top 12 · Top 5 · Podium · vs copines</small></button>
 <button class="tile t3" data-a="tab" data-t="quiz">💫 Quelle Miss es-tu ?<small>1 min</small></button>
 <button class="tile t4" data-a="tab" data-t="vip">🎉 Mini-jeux<small>Pronos, bingo, missions, roue… 100% gratuit</small></button></div>`}
-function vMiss(){return`<div class="row" style="margin-bottom:8px"><h2>Les 31 candidates</h2><div><button class="pill ${S.view=="list"?"on":""}" data-a="view" data-v="list">☰ Défilé</button><button class="pill ${S.view=="grid"?"on":""}" data-a="view" data-v="grid">▦ Fiches</button></div></div>
+function vMiss(){return`<div class="row" style="margin-bottom:8px"><h2>Les ${PHASE.phase==="p1"?31:PHASE.ids.length} candidates</h2><div><button class="pill ${S.view=="list"?"on":""}" data-a="view" data-v="list">☰ Défilé</button><button class="pill ${S.view=="grid"?"on":""}" data-a="view" data-v="grid">▦ Fiches</button></div></div>
 <input id="q" placeholder="🔍 Région ou prénom" value="${esc(S.q)}" style="margin-bottom:8px"><div class="chips" style="margin-top:8px">${CR2.map(c=>`<button class="pill pv ${S.crit==c[0]?"on":""}" data-a="crit" data-v="${c[0]}">${c[1]}</button>`).join("")}</div><div id="lst">${lst()}</div>`}
 function vTop(){const rk=ranking(),L=(S.flt==5&&S.o12.length==12?rk.filter(i=>S.o12.includes(i)):rk).slice(0,S.flt),hs=M.map((_,i)=>i).filter(i=>S.h[i]);
-return`<h2>Mon Top</h2><div style="margin:8px 0"><button class="pill pv ${S.flt==12?"on":""}" data-a="flt" data-v="12">TOP 12</button><button class="pill pv ${S.flt==5?"on":""}" data-a="flt" data-v="5">TOP 5</button></div>
-<div class="card">${L.length?L.map((i,k)=>`<div class="row" style="padding:6px 0"><span><b class="f">${k+1}.</b> ${M[i].n} <span class="mu">${M[i].r}</span></span><span class="av">${fx(avg(i))}</span></div>`).join(""):"<p class=mu>Note des Miss pour voir ton classement.</p>"}</div>
-<div class="card"><h3>❤️ Mes coups de cœur</h3><p>${hs.length?hs.map(i=>M[i].n).join(" · "):"<span class=mu>Aucun pour l’instant</span>"}</p></div>
+return`<h2>Classement</h2><div class="card" id="phaseCard">Chargement…</div><div style="margin:8px 0"><button class="pill pv ${S.flt==12?"on":""}" data-a="flt" data-v="12">TOP 12</button><button class="pill pv ${S.flt==5?"on":""}" data-a="flt" data-v="5">TOP 5</button></div>
+<div class="card">${L.length?L.map((i,k)=>`<div class="row" style="padding:6px 0"><span><b class="f">${k+1}.</b> ${avatar(i)}${M[i].n} <span class="mu">${M[i].r}</span></span><span class="av">${fx(avg(i))}</span></div>`).join(""):"<p class=mu>Note des Miss pour voir ton classement.</p>"}</div>
+<div class="card" id="grpCard"><h3>🔴 Classement du groupe <span class="mu" style="font-weight:400;font-size:12px">en direct</span></h3><div id="grpBody">Chargement…</div></div>
+<div class="card"><h3>❤️ Mes coups de cœur</h3><p>${hs.length?hs.map(i=>`${avatar(i)}${M[i].n}`).join(" &nbsp; "):"<span class=mu>Aucun pour l’instant</span>"}</p></div>
 <div class="card"><h3>🏆 Mes Awards</h3>${AW.map(a=>`<p style="margin:10px 0 4px"><b>${a[1]}</b></p><select data-aw="${a[0]}">${names(S.aw[a[0]])}</select>`).join("")}</div>`}
 function vQuiz(){if(S.qr){const r=QR2[S.qr];return`<h2 style="margin-bottom:8px">Quelle Miss es-tu ?</h2><div class="res" id="shot"><p>${esc(S.name||"Toi")}, ta Miss est…</p><h2>${r[0]}</h2><p><b>${r[1]}</b></p><p>${r[2]}</p><p style="opacity:.8;font-size:12px">Miss France 2027 · soirée copines 👑</p></div><p class="mu" style="text-align:center">📸 Fais une capture d’écran pour la partager !</p><button class="btn" data-a="qreset">Refaire le quiz</button>`}
 const q=QZ[S.qi];return`<h2 style="margin-bottom:6px">Quelle Miss es-tu ?</h2><p class="mu" style="margin:0 0 10px">Réponds à 5 questions et découvre quelle ancienne Miss France te ressemble.</p><div class="card"><div class="mu">Question ${S.qi+1}/5</div><h2 style="margin:6px 0 12px">${q[0]}</h2>${q.slice(1).map(o=>`<button class="pill" style="display:block;width:100%;text-align:left;padding:13px" data-a="qa" data-v="${o[1]}">${o[0]}</button>`).join("")}</div>`}
@@ -164,7 +172,7 @@ const fav=com.filter(k=>avg(k)>=4&&o.r[k]>=4).map(k=>M[k].n);const dis=d.sort((a
 c=`<div class="card"><h2>${esc(S.name||"Toi")} 💞 ${esc(o.n||"Copine")}</h2><div class="cd" style="color:var(--pk)">${pc==null?"–":pc+"%"}<small>de compatibilité de goûts (${com.length} Miss en commun)</small></div><p><b>Favorites communes :</b> ${fav.join(", ")||"aucune… encore !"}</p><p><b>Gros désaccords :</b></p>${dis.map(x=>`<p>${M[x.k].n} : tu lui as mis ${x.a.toFixed(0)}/5, elle ${x.b.toFixed(0)}/5 !</p>`).join("")||"<p class=mu>Vous êtes raccord 😍</p>"}<p><b>Duel de pronos :</b> toi ${S.pp[0]!==""?M[S.pp[0]].n:"?"} vs elle ${o.w!=null&&M[o.w]?M[o.w].n:"?"}${(S.pp[0]!==""&&+S.pp[0]===o.w)?" — mêmes goûts 👯":""}</p><p class="mu">Quiz : ${QR[S.qr]?QR[S.qr][1]:"–"} vs ${QR[o.q]?QR[o.q][1]:"–"} · Bingo : ${lines()} vs ${o.b} ligne(s)</p></div>`}
 return`<div class="card"><h3>📤 Partager mes choix</h3><button class="btn" data-a="share">Générer & copier mon code</button><textarea id="code" rows="3" readonly style="margin-top:8px">${CODE}</textarea><p class="mu">Envoie ce code à une copine sur WhatsApp.</p></div><div class="card"><h3>🤝 Comparer avec une copine</h3><textarea id="oc" rows="3" placeholder="Colle ici le code de ta copine"></textarea><button class="btn" style="margin-top:8px" data-a="cmp">Comparer</button></div>${c}`}
 function vVip(){const f={pronos:vPronos,bingo:vBingo,miss:vMiss2,roue:vRoue,cl:vCl}[S.sub]||vPronos;return`<h2 style="margin-bottom:8px">Mini-jeux 🎉</h2><div>${SUBS.filter(s=>!["duel","miss","roue"].includes(s[0])).map(s=>`<button class="pill pv ${S.sub==s[0]?"on":""}" data-a="sub" data-v="${s[0]}">${s[1]}</button>`).join("")}</div>${f()}`}
-const TABS=[["acc","🏠","Accueil",vAcc],["miss","👑","Miss",vMiss],["top","⭐","Mon Top",vTop],["quiz","💫","Quiz",vQuiz],["vip","🎉","Mini-jeux",vVip]];
+const TABS=[["acc","🏠","Accueil",vAcc],["miss","👑","Miss",vMiss],["top","⭐","Classement",vTop],["quiz","💫","Quiz",vQuiz],["vip","🎉","Mini-jeux",vVip]];
 function render(keep){S.p5=S.p5.filter(i=>S.o12.includes(i));S.o5=S.o5.filter(i=>S.o12.includes(i));const t=TABS.find(x=>x[0]==S.tab);
 document.getElementById("app").innerHTML=`<div class="top"><b>Miss France 2027</b><button class="pill" data-a="edit">✏️ ${esc(S.name||"Prénom")}</button></div>`+t[3]()+(S.ed||!S.name?`<div class="modal"><div class="card" style="width:100%;max-width:340px"><h2>Ton prénom 💖</h2><input id="nm" placeholder="Prénom" value="${esc(S.name)}" style="margin:10px 0"><button class="btn" data-a="name">C’est parti !</button></div></div>`:"");
 document.getElementById("nav").innerHTML=TABS.map(x=>`<button class="${S.tab==x[0]?"on":""}" data-a="tab" data-t="${x[0]}"><span>${x[1]}</span>${x[2]}</button>`).join("");tick();save()}
@@ -472,6 +480,205 @@ nav{z-index:70!important}
   }, true);
   if(koalaClose) koalaClose.addEventListener('click', closeKoalaModal);
   koalaModal.addEventListener('click', function(e){ if(e.target===koalaModal) closeKoalaModal(); });
+})();
+</script>
+
+<!-- Classement du groupe en direct : synchronise les notes de chaque telephone via Google Sheets -->
+<script>
+(function(){
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyoFHqsUH3mAXZ2I5Nkh84byE-LXrFDOUgUEt2KMFe3HSUuNuaDm4vnlSumhBZV_HcxjA/exec';
+
+  // identifiant anonyme et persistant par telephone (pas de compte necessaire)
+  var uid = localStorage.getItem('mf27_uid');
+  if(!uid){
+    uid = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    try{ localStorage.setItem('mf27_uid', uid); }catch(e){}
+  }
+
+  function buildPayload(){
+    var ratings = {};
+    if(typeof M !== 'undefined' && typeof avg === 'function'){
+      M.forEach(function(_, i){ var v = avg(i); if(v != null) ratings[i] = Math.round(v*10)/10; });
+    }
+    var winner = null;
+    try{
+      if(S.pp && S.pp[0] !== '') winner = +S.pp[0];
+      else if(S.p5 && S.p5[0] != null) winner = S.p5[0];
+    }catch(e){}
+    return { id: uid, name: (S && S.name) || '', r: ratings, w: winner };
+  }
+
+  var lastSent = '';
+  function maybeSync(){
+    try{
+      var payload = buildPayload();
+      var key = JSON.stringify(payload);
+      if(key === lastSent) return;
+      lastSent = key;
+      fetch(API_URL, { method:'POST', body: JSON.stringify(payload) }).catch(function(){});
+    }catch(e){}
+  }
+
+  function renderGroup(votes){
+    var box = document.getElementById('grpBody');
+    if(!box) return; // on n'est pas sur l'onglet Mon Top en ce moment
+    var n = votes.length;
+    if(!n){ box.innerHTML = '<p class="mu">Personne n’a encore voté. Sois la première&nbsp;! 🎉</p>'; return; }
+
+    var ip = function(i){ return (typeof inPlay === 'function') ? inPlay(i) : true; };
+    var sums = {}, counts = {};
+    votes.forEach(function(v){
+      var r = v.r || {};
+      Object.keys(r).forEach(function(i){ if(!ip(+i)) return; sums[i] = (sums[i]||0) + r[i]; counts[i] = (counts[i]||0) + 1; });
+    });
+    var combined = Object.keys(sums).map(function(i){ return { i:+i, avg: sums[i]/counts[i] }; })
+      .sort(function(a,b){ return b.avg - a.avg; }).slice(0,5);
+
+    var tally = {};
+    votes.forEach(function(v){ if(v.w != null && v.w !== '' && ip(+v.w)) tally[v.w] = (tally[v.w]||0) + 1; });
+    var tallyList = Object.keys(tally).map(function(i){ return { i:+i, c: tally[i] }; })
+      .sort(function(a,b){ return b.c - a.c; }).slice(0,3);
+
+    var html = '<p class="mu" style="margin-bottom:8px">' + n + ' copine' + (n>1?'s':'') + ' ' + (n>1?'ont':'a') + ' voté</p>';
+    html += '<p><b>Top combiné</b></p>';
+    var av = function(i){ return (typeof avatar === 'function') ? avatar(i) : ''; };
+    html += combined.length ? combined.map(function(c,k){
+      var m = (typeof M !== 'undefined' && M[c.i]) ? M[c.i].n : ('Miss #'+c.i);
+      return '<div class="row" style="padding:4px 0"><span><b class="f">'+(k+1)+'.</b> '+av(c.i)+m+'</span><span class="av">'+c.avg.toFixed(1)+'</span></div>';
+    }).join('') : '<p class="mu">Pas encore de notes.</p>';
+
+    if(tallyList.length){
+      html += '<p style="margin-top:10px"><b>Qui va gagner selon le groupe</b></p>';
+      html += tallyList.map(function(t){
+        var m = (typeof M !== 'undefined' && M[t.i]) ? M[t.i].n : ('Miss #'+t.i);
+        return '<div class="row" style="padding:4px 0"><span>'+av(t.i)+m+'</span><span class="mu">'+t.c+' vote'+(t.c>1?'s':'')+'</span></div>';
+      }).join('');
+    }
+    box.innerHTML = html;
+  }
+
+  function fetchGroup(){
+    fetch(API_URL).then(function(r){ return r.json(); }).then(function(d){
+      if(d && d.ok) renderGroup(d.votes || []);
+    }).catch(function(){
+      var box = document.getElementById('grpBody');
+      if(box) box.innerHTML = '<p class="mu">Connexion indisponible pour le moment…</p>';
+    });
+  }
+
+  function tick(){ maybeSync(); fetchGroup(); }
+  tick();
+  setInterval(tick, 4000);
+})();
+</script>
+
+<!-- Gestion des phases de la soiree : Phase 1 (libre) -> Phase 2 (Top 12 officiel) -> Phase 3 (Top 5 officiel) -->
+<script>
+(function(){
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyoFHqsUH3mAXZ2I5Nkh84byE-LXrFDOUgUEt2KMFe3HSUuNuaDm4vnlSumhBZV_HcxjA/exec';
+  var lastPhaseKey = JSON.stringify(PHASE);
+
+  function phaseLabel(p){
+    if(p==='p1') return 'Phase 1 · Notation libre (31 candidates)';
+    if(p==='p2') return 'Phase 2 · Top 12 officiel';
+    if(p==='p3') return 'Phase 3 · Top 5 officiel (finale)';
+    return p;
+  }
+
+  function renderPhaseCard(){
+    var box = document.getElementById('phaseCard');
+    if(!box) return;
+    var names = PHASE.ids.map(function(i){ return (typeof M!=='undefined' && M[i]) ? M[i].n : ('#'+i); });
+    var nextCount = PHASE.phase==='p1' ? 12 : (PHASE.phase==='p2' ? 5 : 0);
+    var nextLabel = PHASE.phase==='p1' ? 'Passer en Phase 2 (Top 12 officiel) →' : (PHASE.phase==='p2' ? 'Passer en Phase 3 (Top 5 officiel) →' : '');
+    var html = '<h3>🎬 '+phaseLabel(PHASE.phase)+'</h3>';
+    if(names.length){ html += '<p class="mu" style="margin:6px 0">'+names.join(' · ')+'</p>'; }
+    if(nextCount>0){ html += '<button class="btn" id="phaseNextBtn" style="margin-top:8px;width:100%">'+nextLabel+'</button>'; }
+    else { html += '<p class="mu">C’est la finale !👑</p>'; }
+    if(PHASE.phase!=='p1'){ html += '<p style="margin-top:8px"><a id="phaseResetBtn" class="mu" style="text-decoration:underline;cursor:pointer">↺ Revenir en Phase 1</a></p>'; }
+    box.innerHTML = html;
+    var nb = document.getElementById('phaseNextBtn');
+    if(nb) nb.addEventListener('click', function(){ openPhaseModal(nextCount); });
+    var rb = document.getElementById('phaseResetBtn');
+    if(rb) rb.addEventListener('click', function(){
+      if(confirm('Revenir en Phase 1 et ré-ouvrir le vote sur toutes les candidates ?')) postPhase('p1', []);
+    });
+  }
+
+  var modalEl, bodyEl, countEl, confirmBtn, targetPhase, targetCount;
+  function ensureModal(){
+    if(modalEl) return;
+    modalEl = document.createElement('div');
+    modalEl.className = 'modal';
+    modalEl.style.display = 'none';
+    modalEl.style.zIndex = '250';
+    modalEl.innerHTML = '<div class="card" style="width:100%;max-width:380px;max-height:80vh;overflow:auto">'+
+      '<h3 id="phaseModalTitle"></h3>'+
+      '<p class="mu" id="phaseModalCount"></p>'+
+      '<div id="phaseModalBody"></div>'+
+      '<div class="row" style="margin-top:10px;gap:8px">'+
+        '<button class="pill" id="phaseModalCancel">Annuler</button>'+
+        '<button class="btn" id="phaseModalConfirm" disabled>Confirmer</button>'+
+      '</div>'+
+    '</div>';
+    document.body.appendChild(modalEl);
+    bodyEl = modalEl.querySelector('#phaseModalBody');
+    countEl = modalEl.querySelector('#phaseModalCount');
+    confirmBtn = modalEl.querySelector('#phaseModalConfirm');
+    modalEl.querySelector('#phaseModalCancel').addEventListener('click', closePhaseModal);
+    modalEl.addEventListener('click', function(e){ if(e.target===modalEl) closePhaseModal(); });
+    confirmBtn.addEventListener('click', function(){
+      var picked = Array.prototype.slice.call(bodyEl.querySelectorAll('input:checked')).map(function(c){ return +c.value; });
+      if(picked.length !== targetCount) return;
+      postPhase(targetPhase, picked);
+      closePhaseModal();
+    });
+  }
+  function closePhaseModal(){ if(modalEl) modalEl.style.display='none'; }
+  function openPhaseModal(count){
+    ensureModal();
+    targetCount = count;
+    targetPhase = count===12 ? 'p2' : 'p3';
+    var fromIds = PHASE.phase==='p1' ? M.map(function(_,i){ return i; }) : PHASE.ids.slice();
+    modalEl.querySelector('#phaseModalTitle').textContent = count===12 ? 'Sélectionne le Top 12 officiel' : 'Sélectionne le Top 5 officiel';
+    updateModalCount(0);
+    bodyEl.innerHTML = fromIds.map(function(i){
+      var nm = (typeof M!=='undefined' && M[i]) ? M[i].n : ('#'+i);
+      return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input type="checkbox" value="'+i+'" style="width:auto"> '+nm+'</label>';
+    }).join('');
+    Array.prototype.slice.call(bodyEl.querySelectorAll('input')).forEach(function(cb){
+      cb.addEventListener('change', function(){ updateModalCount(bodyEl.querySelectorAll('input:checked').length); });
+    });
+    modalEl.style.display = 'flex';
+  }
+  function updateModalCount(n){
+    countEl.textContent = n + ' / ' + targetCount + ' sélectionnée' + (targetCount>1?'s':'');
+    confirmBtn.disabled = (n !== targetCount);
+  }
+
+  function postPhase(phase, ids){
+    PHASE = { phase: phase, ids: ids };
+    lastPhaseKey = JSON.stringify(PHASE);
+    fetch(API_URL, { method:'POST', body: JSON.stringify({ action:'phase', phase:phase, ids:ids }) }).catch(function(){});
+    if(typeof render === 'function') render(); else renderPhaseCard();
+  }
+
+  function fetchPhase(){
+    fetch(API_URL).then(function(r){ return r.json(); }).then(function(d){
+      if(d && d.ok && d.phase){
+        var key = JSON.stringify(d.phase);
+        var changed = key !== lastPhaseKey;
+        lastPhaseKey = key;
+        PHASE = d.phase;
+        if(changed && typeof render === 'function') render();
+        else renderPhaseCard();
+      }
+    }).catch(function(){});
+  }
+
+  fetchPhase();
+  setInterval(fetchPhase, 4000);
+  document.addEventListener('click', function(){ setTimeout(renderPhaseCard, 0); }, true);
 })();
 </script>
 </body></html>
